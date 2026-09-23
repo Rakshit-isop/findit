@@ -4,7 +4,7 @@ import { ensureSettings } from '@/lib/analysis'
 import { AppShell } from '@/components/app-shell'
 import { SettingsClient } from '@/components/settings-client'
 import { DeleteAllData } from '@/components/delete-all-data'
-import { Download, LogOut, User } from 'lucide-react'
+import { Download, User } from 'lucide-react'
 import Link from 'next/link'
 
 export default async function AccountPage() {
@@ -23,10 +23,8 @@ export default async function AccountPage() {
             <User className="h-7 w-7" />
           </span>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-              {user.name || 'Your account'}
-            </h1>
-            <p className="text-sm text-gray-500">{user.email}</p>
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">My FindIt</h1>
+            <p className="text-sm text-gray-500">Everything below belongs to this device</p>
           </div>
         </div>
 
@@ -62,12 +60,6 @@ export default async function AccountPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
             >
               <Download className="h-4 w-4" /> Export my data
-            </Link>
-            <Link
-              href="/api/auth/signout"
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
-            >
-              <LogOut className="h-4 w-4" /> Sign out
             </Link>
           </div>
           <p className="mt-2 text-xs text-gray-400">

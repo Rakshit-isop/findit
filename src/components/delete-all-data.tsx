@@ -2,7 +2,6 @@
 
 /** Danger zone: permanently delete all memories and things, and erase files. */
 import { useState } from 'react'
-import { signOut } from 'next-auth/react'
 import { Trash2, Loader2, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -21,7 +20,7 @@ export function DeleteAllData() {
         const data = (await res.json().catch(() => ({}))) as { error?: string }
         throw new Error(data.error || 'Could not delete your data.')
       }
-      await signOut({ callbackUrl: '/auth/signin' })
+      window.location.reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error — your data has not been deleted.')
       setPending(false)

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Search, Home, Package, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { OfflineBanner } from '@/components/connectivity'
 
 const NAV = [
   { href: '/dashboard', label: 'Home', icon: Home },
@@ -12,6 +13,7 @@ const NAV = [
 export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <OfflineBanner />
       <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/80 backdrop-blur dark:border-gray-800 dark:bg-gray-950/80 no-print">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <Link href="/dashboard" className="flex items-center gap-2">

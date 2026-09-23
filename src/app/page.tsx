@@ -1,10 +1,7 @@
 import Link from 'next/link'
-import { auth } from '@/lib/auth'
 import { Search, Camera, Brain, MapPin, ShieldCheck } from 'lucide-react'
 
 export default async function Home() {
-  const session = await auth()
-
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
@@ -15,26 +12,12 @@ export default async function Home() {
           <span className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">FindIt</span>
         </div>
         <nav className="flex items-center gap-3">
-          {session?.user ? (
-            <Link
-              href="/dashboard"
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
-            >
-              Open FindIt
-            </Link>
-          ) : (
-            <>
-              <Link href="/auth/signin" className="text-sm font-medium text-gray-600 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
-                Sign in
-              </Link>
-              <Link
-                href="/auth/register"
-                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
-              >
-                Get started
-              </Link>
-            </>
-          )}
+          <Link
+            href="/dashboard"
+            className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+          >
+            Open FindIt
+          </Link>
         </nav>
       </header>
 
@@ -53,29 +36,18 @@ export default async function Home() {
               and FindIt points you to the last place you saw them.
             </p>
             <div className="mt-8 flex items-center justify-center gap-3">
-              {session?.user ? (
-                <Link
-                  href="/dashboard"
-                  className="rounded-2xl bg-blue-600 px-6 py-3 text-base font-medium text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
-                >
-                  Go to my dashboard
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/auth/register"
-                    className="rounded-2xl bg-blue-600 px-6 py-3 text-base font-medium text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
-                  >
-                    Start remembering — free
-                  </Link>
-                  <Link
-                    href="/auth/signin"
-                    className="rounded-2xl border border-gray-300 px-6 py-3 text-base font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-                  >
-                    Sign in
-                  </Link>
-                </>
-              )}
+              <Link
+                href="/dashboard"
+                className="rounded-2xl bg-blue-600 px-6 py-3 text-base font-medium text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
+              >
+                Go to my dashboard
+              </Link>
+              <Link
+                href="/capture"
+                className="rounded-2xl border border-gray-300 px-6 py-3 text-base font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+              >
+                Take a photo
+              </Link>
             </div>
           </div>
         </section>
@@ -126,8 +98,9 @@ export default async function Home() {
             <ShieldCheck className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400" />
             <h2 className="mt-3 text-xl font-bold text-gray-900 dark:text-white">Your things, your data</h2>
             <p className="mt-2 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-              Every memory is owned by you and invisible to everyone else. Captures are analyzed locally by default;
-              cloud processing is off unless you switch it on. Export or delete everything you&apos;ve saved, any time.
+              Everything lives on your own FindIt device — there are no accounts or cloud lock-in. Captures are analyzed
+              locally by default; cloud AI is off unless you switch it on. Export or delete everything you&apos;ve saved,
+              any time.
             </p>
           </div>
         </section>

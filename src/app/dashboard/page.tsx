@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { getOwner } from '@/lib/owner'
 import { AppShell } from '@/components/app-shell'
 import { SearchBox } from '@/components/search-box'
 import { formatRelative } from '@/lib/wording'
@@ -9,12 +9,10 @@ import { mediaUrl } from '@/lib/media-url'
 import { Camera, Package, Plus } from 'lucide-react'
 
 export default async function DashboardPage() {
-  const session = await auth()
-  const userId = session?.user?.id
-  const firstName = session?.user?.name?.split(' ')[0]
+  const { id: userId, name: ownerName } = await getOwner()
+  const firstName = ownerName.split(' ')[0]
 
-  const [recentMedia, objects] = userId
-    ? await Promise.all([
+  const [recentMedia, objects] = await Promise.all([
         prisma.media.findMany({
           where: { userId },
           orderBy: { capturedAt: 'desc' },
@@ -41,7 +39,6 @@ export default async function DashboardPage() {
           },
         }),
       ])
-    : [[], []]
 
   return (
     <AppShell>

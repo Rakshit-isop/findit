@@ -11,8 +11,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { Camera, Video, Upload, X, Check, RefreshCcw, Loader2, TriangleAlert } from 'lucide-react'
+import { Camera, Video, Upload, X, Check, RefreshCcw, Loader2, TriangleAlert, WifiOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useConnectivity } from '@/components/connectivity'
 
 type CaptureMode = 'photo' | 'video'
 type CameraState = 'idle' | 'requesting' | 'ready' | 'denied' | 'revoked' | 'unavailable' | 'error'
@@ -29,6 +30,7 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,
 
 export function CaptureClient() {
   const router = useRouter()
+  const { offline } = useConnectivity()
   const videoRef = useRef<HTMLVideoElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
@@ -258,6 +260,20 @@ export function CaptureClient() {
   function phaseWithUI() {
     switch (phase) {
       case 'pick':
+        if (offline) {
+          return (
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-12 text-center dark:border-amber-900 dark:bg-amber-950/40">
+              <WifiOff className="h-10 w-10 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="text-lg font-semibold text-amber-800 dark:text-amber-200">You&apos;re offline</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-amber-700 dark:text-amber-300">
+                  New captures need the FindIt backend to store and analyze them. Go online to take or import photos —
+                  you can still browse and search what&apos;s already saved.
+                </p>
+              </div>
+            </div>
+          )
+        }
         return (
           <div className="grid gap-4 sm:grid-cols-3">
             <button

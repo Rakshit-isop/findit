@@ -1,10 +1,11 @@
-// Single place for session resolution and strict user-data isolation.
+// Single place for owner resolution and strict data isolation.
 //
-// Every data access in the app MUST pass through these helpers so that a user
-// can never reach another user's records. Rule: never query by `id` alone —
+// FindIt is a single-owner app: there are no accounts, so every request acts
+// as the app owner. Every data access MUST still pass through `requireUser`
+// so queries stay scoped by the owner id. Rule: never query by `id` alone —
 // always by `{ id, userId }`.
 
-import { auth } from '@/lib/auth'
+import { getOwner } from '@/lib/owner'
 
 export interface SessionUser {
   id: string
@@ -13,7 +14,7 @@ export interface SessionUser {
 }
 
 export class AuthError extends Error {
-  constructor(message = 'You must be signed in') {
+  constructor(message = 'This action is not available') {
     super(message)
     this.name = 'AuthError'
   }
@@ -53,18 +54,12 @@ export function handleApiError(error: unknown): NextResponse {
   return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
 }
 
-/** Returns the authenticated user or null. Never throws. */
-export async function getSessionUser(): Promise<SessionUser | null> {
-  const session = await auth()
-  if (!session?.user?.id || !session.user.email) return null
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
-  }
+/** Returns the app owner. Never throws. */
+export async function getSessionUser(): Promise<SessionUser> {
+  return getOwner()
 }
 
-/** Returns the authenticated user or throws AuthError. */
+/** Returns the app owner, or throws AuthError (kept for route symmetry). */
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser()
   if (!user) throw new AuthError()
