@@ -1,0 +1,212 @@
+// FindIt — visual memory system for belongings.
+//
+// Privacy rule: EVERY data model carries `userId` and every query MUST be
+// scoped by it. There is no model a client can reach without first
+// establishing ownership through `userId`. See `src/lib/security.ts`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// MediaType: "PHOTO" | "VIDEO"
+
+// AnalysisState: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED" | "SKIPPED"
+
+// DetectionStatus: "UNCONFIRMED" | "ASSIGNED" | "CONFIRMED" | "REJECTED"
+
+// ConfirmationDecision: "CONFIRM" | "REJECT" | "RENAME" | "ASSIGN"
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  settings Settings?
+  medias      Media[]
+  objects     Object[]
+  detections  Detection[]
+  locations   Location[]
+  confirmations Confirmation[]
+  notifications Notification[]
+
+  @@index([email])
+}
+
+model Media {
+  id            String        @id @default(cuid())
+  userId        String
+  type    String
+  fileName      String
+  storeKey      String
+  mimeType      String
+  sizeBytes     Int
+  width         Int?
+  height        Int?
+  durationMs    Int?
+  thumbnailKey  String?
+  thumbWidth    Int?
+  thumbHeight   Int?
+
+  caption       String?
+  description   String?
+  locationId    String?
+  latitude      Float?
+  longitude     Float?
+  placeName     String?
+  capturedAt    DateTime
+  createdAt     DateTime      @default(now())
+
+  analysisState String @default("PENDING")
+  analysisError String?
+  analysisAt    DateTime?
+  sceneTagsJson String?
+  sceneEmbedding String?
+  visionModel   String?
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  detections  Detection[]
+  location    Location?     @relation(fields: [locationId], references: [id])
+
+  @@index([userId, capturedAt])
+  @@index([userId, createdAt])
+  @@index([userId, analysisState])
+  @@index([userId, locationId])
+}
+
+model Object {
+  id            String   @id @default(cuid())
+  userId        String
+  // User-facing name, e.g. "My black headphones". Defaults to the AI label.
+  name          String
+  category      String
+  description   String?
+  color         String?
+  brand         String?
+  model         String?
+  thumbnailUrl  String?
+  // Aggregate embedding of the object built from its confirmed detections.
+  embedding     String?
+  embeddingModel String?
+  confirmed     Boolean  @default(false)
+  autoName      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  detections  Detection[]
+  confirmations Confirmation[]
+
+  @@index([userId, category])
+  @@index([userId, name])
+  @@index([userId, confirmed])
+  @@index([userId, updatedAt])
+}
+
+// A Detection is a single sighting: one object instance found in one media
+// item. Detections form the chronological history of an Object.
+model Detection {
+  id          String   @id @default(cuid())
+  userId      String
+  mediaId     String
+  objectId    String?
+
+  label          String
+  category       String
+  confidence     Float
+  boundingBoxJson String?
+  color          String?
+  brand          String?
+  model          String?
+  featuresJson   String?
+  embedding      String?
+  embeddingModel String?
+
+  status String @default("UNCONFIRMED")
+  matchConfidence Float?
+  matchMethod    String?
+  capturedAt     DateTime
+  createdAt      DateTime @default(now())
+
+  media          Media          @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  object         Object?        @relation(fields: [objectId], references: [id], onDelete: SetNull)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  confirmation   Confirmation?
+
+  @@index([userId, capturedAt])
+  @@index([objectId, capturedAt])
+  @@index([mediaId])
+  @@index([userId, status])
+  @@index([userId, label])
+  @@index([userId, category])
+}
+
+model Confirmation {
+  id          String   @id @default(cuid())
+  userId      String
+  detectionId String   @unique
+  objectId    String
+  decision String
+  note        String?
+  createdAt   DateTime @default(now())
+
+  detection Detection @relation(fields: [detectionId], references: [id], onDelete: Cascade)
+  object    Object    @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([objectId])
+}
+
+model Location {
+  id        String @id @default(cuid())
+  userId    String
+  name      String
+  kind      String @default("OTHER")
+  latitude  Float?
+  longitude Float?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medias Media[]
+
+  @@unique([userId, name])
+  @@index([userId, kind])
+}
+
+model Settings {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  autoAnalysis Boolean @default(true)
+  autoMatch    Boolean @default(true)
+  cloudProcessingEnabled Boolean @default(false)
+  notificationsEnabled Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String?
+  dataJson  String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
