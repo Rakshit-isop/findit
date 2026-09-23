@@ -20,6 +20,11 @@ export function DeleteAllData() {
         const data = (await res.json().catch(() => ({}))) as { error?: string }
         throw new Error(data.error || 'Could not delete your data.')
       }
+      try {
+        localStorage.removeItem('findit.offline.search')
+      } catch {
+        // storage unavailable — nothing cached
+      }
       window.location.reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error — your data has not been deleted.')
