@@ -1,17 +1,10 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { Save, Loader2, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-
-interface SettingsInput {
-  id: string
-  autoAnalysis: boolean
-  autoMatch: boolean
-  cloudProcessingEnabled: boolean
-  notificationsEnabled: boolean
-}
+import { getSettings, saveSettings } from '@/lib/local/db'
+import type { LocalSettings } from '@/lib/local/types'
 
 function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
@@ -34,26 +27,28 @@ function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (
   )
 }
 
-export function SettingsClient({ initial }: { initial: SettingsInput }) {
-  const router = useRouter()
-  const [settings, setSettings] = useState(initial)
+export function SettingsClient() {
+  const [settings, setSettings] = useState<LocalSettings | null>(null)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
 
+  useEffect(() => {
+    let alive = true
+    getSettings().then((s) => alive && setSettings(s))
+    return () => {
+      alive = false
+    }
+  }, [])
+
   async function save() {
+    if (!settings) return
     setPending(true)
     setMessage('')
     try {
-      const res = await fetch('/api/settings', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
-      })
-      if (!res.ok) throw new Error('Could not save settings.')
-      setMessage('Saved')
-      router.refresh()
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Network error — try again.')
+      await saveSettings(settings)
+      setMessage('Saved to this phone')
+    } catch {
+      setMessage('Could not save settings.')
     } finally {
       setPending(false)
     }
@@ -63,7 +58,7 @@ export function SettingsClient({ initial }: { initial: SettingsInput }) {
     {
       key: 'autoAnalysis' as const,
       title: 'Analyze new captures automatically',
-      body: 'Describe each new photo and spot the belongings in it. Turn off to upload without analysis.',
+      body: 'Describe each new photo and spot the belongings in it. Turn off to add captures without analysis.',
     },
     {
       key: 'autoMatch' as const,
@@ -72,15 +67,17 @@ export function SettingsClient({ initial }: { initial: SettingsInput }) {
     },
     {
       key: 'cloudProcessingEnabled' as const,
-      title: 'Cloud processing',
-      body: 'Off by default. On, photos are sent to a third-party vision model to improve recognition. Off, everything runs on your own device. No photos are ever reprocessed during searches, either way.',
+      title: 'More accurate AI (uses the internet)',
+      body: 'Off by default. On, a small version of your photo is sent to a relay that asks Google Gemini to describe it — nothing is stored there and the original never leaves this phone. Off, everything runs on this device.',
     },
     {
       key: 'notificationsEnabled' as const,
-      title: 'Notify me about possible matches',
+      title: 'Remind me about possible matches',
       body: 'Get a prompt to confirm when a new capture looks like a thing you already own.',
     },
   ]
+
+  if (!settings) return null
 
   return (
     <div className="space-y-5">
@@ -93,7 +90,7 @@ export function SettingsClient({ initial }: { initial: SettingsInput }) {
           <Toggle
             checked={settings[row.key]}
             onChange={(v) => {
-              setSettings((s) => ({ ...s, [row.key]: v }))
+              setSettings((s) => (s ? { ...s, [row.key]: v } : s))
               setMessage('')
             }}
           />

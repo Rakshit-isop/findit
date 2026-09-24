@@ -4,56 +4,41 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { SearchBox } from '@/components/search-box'
 import { LastSightingCard } from '@/components/last-sighting-card'
-import { useConnectivity } from '@/components/connectivity'
-import { localSearch, saveSearchResults } from '@/lib/local-cache'
-import type { LastSightingResultShape } from '@/lib/api-types'
-import { SearchX, Loader2, TriangleAlert, WifiOff } from 'lucide-react'
+import { localSearch } from '@/lib/local/search'
+import type { LocalSearchResult } from '@/lib/local/types'
+import { SearchX, Loader2, TriangleAlert } from 'lucide-react'
 
 export function FindResults({ query }: { query: string }) {
   const router = useRouter()
-  const { offline } = useConnectivity()
   const [liveQuery, setLiveQuery] = useState(query)
 
-  const [results, setResults] = useState<LastSightingResultShape[]>([])
+  const [results, setResults] = useState<LocalSearchResult[]>([])
   const [state, setState] = useState<'loading' | 'done' | 'error'>('loading')
-  const offlineSearch = offline && state === 'done'
   const [error, setError] = useState('')
   const [isPending, startTransition] = useTransition()
 
   useEffect(() => {
     if (!query) return
-    if (offline) {
-      startTransition(() => {
-        setResults(localSearch(query))
-        setState('done')
+    let alive = true
+    localSearch(query)
+      .then((r) => {
+        startTransition(() => {
+          if (!alive) return
+          setResults(r)
+          setState('done')
+        })
       })
-      return
+      .catch(() => {
+        startTransition(() => {
+          if (!alive) return
+          setError('This search could not run right now. Try again.')
+          setState('error')
+        })
+      })
+    return () => {
+      alive = false
     }
-    const controller = new AbortController()
-    fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
-      .then((r) => r.json().catch(() => ({})))
-      .then((data: { results?: LastSightingResultShape[]; error?: string }) => {
-        if (data.error) throw new Error(data.error)
-        startTransition(() => {
-          saveSearchResults(data.results ?? [])
-          setResults(data.results ?? [])
-          setState('done')
-        })
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        startTransition(() => {
-          const offlineNow = localSearch(query)
-          if (offlineNow.length > 0) {
-            setResults(offlineNow)
-          } else {
-            setError(err instanceof Error ? err.message : 'Could not search. Check your connection and try again.')
-          }
-          setState('done')
-        })
-      })
-    return () => controller.abort()
-  }, [query, offline])
+  }, [query])
 
   function refine(q: string) {
     if (!q.trim()) return
@@ -110,11 +95,7 @@ export function FindResults({ query }: { query: string }) {
             <p className="text-sm text-gray-500">
               {results.length} result{results.length === 1 ? '' : 's'} for &ldquo;{query}&rdquo;
             </p>
-            {offlineSearch && (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-                <WifiOff className="h-3.5 w-3.5" /> Offline · basic search of saved results
-              </p>
-            )}
+            <p className="text-xs text-gray-400">Searching what&apos;s stored on this phone</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {results.map((r) => (

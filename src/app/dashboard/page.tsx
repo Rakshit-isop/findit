@@ -1,46 +1,16 @@
+'use client'
+
 import Link from 'next/link'
-import Image from 'next/image'
-import { prisma } from '@/lib/prisma'
-import { getOwner } from '@/lib/owner'
 import { AppShell } from '@/components/app-shell'
 import { SearchBox } from '@/components/search-box'
 import { formatRelative } from '@/lib/wording'
-import { mediaUrl } from '@/lib/media-url'
+import { LocalImage } from '@/components/local-image'
+import { useRecentMedia, useObjects } from '@/components/local-hooks'
 import { Camera, Package, Plus } from 'lucide-react'
 
-export const dynamic = 'force-dynamic'
-
-export default async function DashboardPage() {
-  const { id: userId, name: ownerName } = await getOwner()
-  const firstName = ownerName.split(' ')[0]
-
-  const [recentMedia, objects] = await Promise.all([
-        prisma.media.findMany({
-          where: { userId },
-          orderBy: { capturedAt: 'desc' },
-          take: 6,
-          select: { id: true, type: true, thumbnailKey: true, placeName: true, capturedAt: true, analysisState: true },
-        }),
-        prisma.object.findMany({
-          where: { userId },
-          orderBy: { updatedAt: 'desc' },
-          take: 8,
-          select: {
-            id: true,
-            name: true,
-            category: true,
-            color: true,
-            thumbnailUrl: true,
-            _count: { select: { detections: { where: { status: { not: 'REJECTED' } } } } },
-            detections: {
-              where: { status: { not: 'REJECTED' } },
-              orderBy: { capturedAt: 'desc' },
-              take: 1,
-              select: { media: { select: { thumbnailKey: true } } },
-            },
-          },
-        }),
-      ])
+export default function DashboardPage() {
+  const recentMedia = useRecentMedia(6)
+  const objects = useObjects()
 
   return (
     <AppShell>
@@ -48,7 +18,7 @@ export default async function DashboardPage() {
         {/* Search hero */}
         <section className="mx-auto w-full max-w-2xl pt-4 text-center">
           <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">
-            {firstName ? `Hi ${firstName},` : 'Welcome back,'} what are you looking for?
+            What are you looking for?
           </h1>
           <p className="mt-1.5 text-sm text-gray-500">Ask in plain language — FindIt shows the last place it saw it.</p>
           <div className="mt-5">
@@ -106,17 +76,7 @@ export default async function DashboardPage() {
                     className="group overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                      {m.thumbnailKey ? (
-                        <Image
-                          src={mediaUrl(m.thumbnailKey) ?? ''}
-                          alt="Memory thumbnail"
-                          fill
-                          sizes="(max-width: 640px) 50vw, 33vw"
-                          className="h-full w-full object-cover transition group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-gray-400">No preview</div>
-                      )}
+                      <LocalImage mediaId={m.id} kind="thumb" alt="Memory thumbnail" className="h-full w-full object-cover transition group-hover:scale-105" />
                       {m.analysisState === 'PROCESSING' && (
                         <span className="absolute left-2 top-2 animate-pulse rounded-full bg-amber-500/90 px-2 py-0.5 text-[10px] font-semibold text-white">
                           Analyzing…
@@ -152,8 +112,8 @@ export default async function DashboardPage() {
                       href={`/objects/${o.id}`}
                       className="flex items-center gap-2.5 rounded-full border border-gray-200 bg-white py-1.5 pl-1.5 pr-4 transition hover:border-blue-400 dark:border-gray-800 dark:bg-gray-900"
                     >
-                      {o.detections[0]?.media.thumbnailKey ? (
-                        <Image src={mediaUrl(o.detections[0].media.thumbnailKey) ?? ''} alt="" width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
+                      {o.thumbnailMediaId ? (
+                        <LocalImage mediaId={o.thumbnailMediaId} kind="thumb" alt="" className="h-8 w-8 rounded-full object-cover" />
                       ) : (
                         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-[10px] font-bold uppercase text-gray-500 dark:bg-gray-800">
                           {(o.name[0] ?? '?').toUpperCase()}
@@ -161,7 +121,7 @@ export default async function DashboardPage() {
                       )}
                       <span className="text-sm font-medium text-gray-900 dark:text-white">{o.name}</span>
                       <span className="text-xs text-gray-400">
-                        {o._count.detections} sighting{o._count.detections === 1 ? '' : 's'}
+                        {o.sightingCount} sighting{o.sightingCount === 1 ? '' : 's'}
                       </span>
                     </Link>
                   ))}
@@ -181,7 +141,8 @@ function EmptyState() {
       <Camera className="mx-auto h-12 w-12 text-gray-300 dark:text-gray-600" />
       <h2 className="mt-4 text-lg font-semibold text-gray-900 dark:text-white">You haven&apos;t remembered anything yet</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-gray-500">
-        Take your first photo and FindIt will start learning where your things live. The more you capture, the smarter &ldquo;where is my…?&rdquo; becomes.
+        Take your first photo and FindIt will start learning where your things live — everything stays stored on this
+        phone. The more you capture, the smarter &ldquo;where is my…?&rdquo; becomes.
       </p>
       <Link
         href="/capture"

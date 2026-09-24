@@ -1,10 +1,10 @@
 'use client'
 
-// Online/Offline mode detection. The app never decides based on
-// `navigator.onLine` alone — it also checks that the backend actually answers
-// (`/api/health`), so "Wi-Fi is up but the server is down" still counts as
-// offline mode. Offline = view/search your already-saved data; capture and
-// cloud AI are disabled (they need the backend).
+// Connectivity awareness. The app primarily runs on this device: photos,
+// memories and search never need the network. The only thing that does is the
+// optional "more accurate AI" option (a stateless relay that asks Google
+// Gemini). Online state is still probed via /api/health so the banner is
+// honest even when Wi-Fi is up but the relay is unreachable.
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 
@@ -64,14 +64,14 @@ export function ConnectivityProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** Global strip shown whenever the app is in Offline Mode. */
+/** Global strip shown while the AI relay is unreachable. */
 export function OfflineBanner() {
   const { offline } = useConnectivity()
   if (!offline) return null
   return (
     <div className="bg-amber-500 px-4 py-2 text-center text-sm font-medium text-white">
-      You&apos;re offline — showing your saved memories only. Capture, uploads, and AI are paused until you&apos;re back
-      online.
+      You&apos;re offline — your memories still work on this phone. The optional &ldquo;more accurate AI&rdquo; is paused until
+      you&apos;re back online.
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { createObjectManual } from '@/lib/local/engine'
 
 export function ObjectCreate() {
   const router = useRouter()
@@ -19,19 +20,12 @@ export function ObjectCreate() {
     setPending(true)
     setError('')
     try {
-      const res = await fetch('/api/objects', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), category }),
-      })
-      const data = (await res.json().catch(() => ({}))) as { object?: { id: string }; error?: string }
-      if (!res.ok || !data.object) throw new Error(data.error || 'Could not add the thing.')
+      const object = await createObjectManual(name.trim(), category)
       setOpen(false)
       setName('')
-      router.push(`/objects/${data.object.id}`)
-      router.refresh()
+      router.push(`/objects/${object.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — try again.')
+      setError(err instanceof Error ? err.message : 'Could not add the thing.')
     } finally {
       setPending(false)
     }

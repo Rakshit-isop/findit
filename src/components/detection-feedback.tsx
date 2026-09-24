@@ -6,11 +6,11 @@
  * the confirm API and the page is refreshed so the timeline stays server-truth.
  */
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Check, X, PenLine, Loader2, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { confirmDetection } from '@/lib/local/engine'
 
 export interface DetectionFeedbackProps {
   detection: {
@@ -24,7 +24,6 @@ export interface DetectionFeedbackProps {
 }
 
 export function DetectionFeedback({ detection }: DetectionFeedbackProps) {
-  const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [naming, setNaming] = useState(false)
@@ -40,19 +39,13 @@ export function DetectionFeedback({ detection }: DetectionFeedbackProps) {
     setError('')
     setDone('')
     try {
-      const res = await fetch(`/api/detections/${detection.id}/confirm`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, ...(name?.trim() ? { customName: name.trim() } : {}) }),
-      })
-      const data = (await res.json().catch(() => ({}))) as { error?: string }
-      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.')
+      const result = await confirmDetection(detection.id, decision, name?.trim() || undefined)
+      if (!result.ok) throw new Error('Could not save your choice. Please try again.')
       setDone(decision === 'REJECT' ? 'Marked as not yours — it won’t be suggested again.' : 'Saved!')
       setNaming(false)
       setCustomName('')
-      router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — your choice was not saved. Retry.')
+      setError(err instanceof Error ? err.message : 'Something went wrong — your choice was not saved. Retry.')
     } finally {
       setPending(false)
     }

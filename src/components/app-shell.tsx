@@ -10,7 +10,7 @@ const NAV = [
   { href: '/account', label: 'Account', icon: User },
 ]
 
-export async function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <OfflineBanner />

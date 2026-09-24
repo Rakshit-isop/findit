@@ -1,23 +1,27 @@
 'use client'
 
-import Image from 'next/image'
-
 /**
- * Renders an evidence photo with the detected object's bounding box
+ * Renders an on-device evidence photo with the detected object's bounding box
  * highlighted. The overlay layer stays perfectly aligned with the image.
  */
+import { LocalImage } from './local-image'
+
 export function EvidenceImage({
-  src,
+  mediaId,
   box,
   alt = 'Evidence',
 }: {
-  src: string
+  mediaId: string | null | undefined
   box: { x: number; y: number; width: number; height: number } | null
   alt?: string
 }) {
   return (
     <div className="relative h-full w-full">
-      <Image src={src} alt={alt} fill sizes="100vw" className="object-cover" />
+      {mediaId ? (
+        <LocalImage mediaId={mediaId} kind="thumb" alt={alt} className="h-full w-full object-cover" />
+      ) : (
+        <div className="flex h-full items-center justify-center text-sm text-gray-400">No photo yet</div>
+      )}
       {box && (
         <>
           <div

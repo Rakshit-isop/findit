@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Image from 'next/image'
 import type { DetectionSummary } from '@/lib/api-types'
+import { useBlobUrl } from './local-hooks'
 
 type Box = { x: number; y: number; width: number; height: number }
 
@@ -20,20 +20,21 @@ function parseBox(box: string | null | undefined): Box | null {
 }
 
 /**
- * Evidence viewer: shows the original capture and lets the user spotlight a
- * detected object. The spotlight dims everything except the highlighted box.
+ * Evidence viewer: shows the original capture stored on this device and lets
+ * the user spotlight a detected object.
  */
 export function EvidenceViewer({
-  mediaUrl,
+  mediaId,
   isVideo,
   detections,
   stateLabel,
 }: {
-  mediaUrl: string
+  mediaId: string | undefined
   isVideo: boolean
   detections: DetectionSummary[]
   stateLabel?: string | null
 }) {
+  const mediaUrl = useBlobUrl(mediaId, 'original')
   const withBoxes = useMemo(
     () => detections.map((d) => ({ ...d, box: parseBox(d.boundingBoxJson) })).filter((d) => d.box) as (DetectionSummary & { box: Box })[],
     [detections],
@@ -47,9 +48,16 @@ export function EvidenceViewer({
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-black dark:border-gray-800">
       <div className="relative w-full" style={{ aspectRatio: '4 / 3', maxHeight: 480 }}>
         {isVideo ? (
-          <video src={mediaUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+          mediaUrl ? (
+            <video src={mediaUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-white/70">Loading…</div>
+          )
+        ) : mediaUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- device blob, not optimizable
+          <img src={mediaUrl} alt="Evidence" className="h-full w-full object-contain" />
         ) : (
-          <Image src={mediaUrl} alt="Evidence" fill sizes="(max-width: 768px) 92vw, 60vw" className="object-contain" />
+          <div className="flex h-full items-center justify-center text-sm text-white/70">Loading…</div>
         )}
         {box && (
           <div className="pointer-events-none absolute inset-0">

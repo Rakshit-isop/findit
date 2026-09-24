@@ -1,57 +1,48 @@
+'use client'
+
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { prisma } from '@/lib/prisma'
-import { requireUser } from '@/lib/security'
+import { Suspense } from 'react'
+import { useParams, useSearchParams } from 'next/navigation'
 import { AppShell } from '@/components/app-shell'
 import { EvidenceViewer } from '@/components/evidence-viewer'
 import { DetectionFeedback } from '@/components/detection-feedback'
 import type { DetectionSummary } from '@/lib/api-types'
 import { formatLastSeen, locationPhrase } from '@/lib/wording'
+import { useMemoryWithDetections } from '@/components/local-hooks'
 import { ArrowLeft, MapPin, Calendar, Sparkles, CheckCircle2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 
-export const dynamic = 'force-dynamic'
+export default function MemoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell>
+          <div className="mx-auto max-w-3xl py-16 text-center text-gray-500">Loading…</div>
+        </AppShell>
+      }
+    >
+      <MemoryView />
+    </Suspense>
+  )
+}
 
-export default async function MemoryPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>
-  searchParams: Promise<{ uploaded?: string }>
-}) {
-  const { id } = await params
-  const { uploaded } = await searchParams
-  const user = await requireUser()
+function MemoryView() {
+  const params = useParams<{ id: string }>()
+  const searchParams = useSearchParams()
+  const uploaded = searchParams.get('uploaded')
+  const id = params?.id
 
-  const media = await prisma.media.findFirst({
-    where: { id, userId: user.id },
-    include: {
-      location: true,
-      detections: {
-        where: { status: { not: 'REJECTED' } },
-        orderBy: { confidence: 'desc' },
-        select: {
-          id: true,
-          label: true,
-          category: true,
-          confidence: true,
-          boundingBoxJson: true,
-          color: true,
-          brand: true,
-          model: true,
-          status: true,
-          matchConfidence: true,
-          matchMethod: true,
-          capturedAt: true,
-          object: { select: { id: true, name: true } },
-        },
-      },
-    },
-  })
+  const { media, detections } = useMemoryWithDetections(id)
 
-  if (!media) notFound()
+  if (!media) {
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-3xl py-16 text-center text-gray-500">This memory isn&apos;t on this phone.</div>
+      </AppShell>
+    )
+  }
 
-  const detections: DetectionSummary[] = media.detections.map((d) => ({
+  const detectionsOut: DetectionSummary[] = detections.map((d) => ({
     id: d.id,
     label: d.label,
     category: d.category,
@@ -63,13 +54,12 @@ export default async function MemoryPage({
     status: d.status,
     matchConfidence: d.matchConfidence,
     matchMethod: d.matchMethod,
-    capturedAt: d.capturedAt.toISOString(),
-    object: d.object,
+    capturedAt: d.capturedAt,
+    object: undefined,
   }))
 
-  const sceneTags = safeTags(media.sceneTagsJson)
+  const sceneTags = media.sceneTags ?? []
   const isVideo = media.type === 'VIDEO'
-  const mediaUrl = `/${media.storeKey.replace(/^\//, '')}`
   const analyzing = media.analysisState === 'PENDING' || media.analysisState === 'PROCESSING'
   const failed = media.analysisState === 'FAILED'
 
@@ -84,7 +74,7 @@ export default async function MemoryPage({
           <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             <span>
-              <strong>Remembered!</strong> This capture is now part of your memory. Search &ldquo;where is…&rdquo; any time.
+              <strong>Remembered!</strong> This capture is saved on this phone. Search &ldquo;where is…&rdquo; any time.
             </span>
           </div>
         )}
@@ -113,9 +103,9 @@ export default async function MemoryPage({
 
         <div className="mt-5">
           <EvidenceViewer
-            mediaUrl={mediaUrl}
+            mediaId={media.id}
             isVideo={isVideo}
-            detections={detections}
+            detections={detectionsOut}
             stateLabel={analyzing ? 'Analyzing…' : failed ? 'Analysis failed' : null}
           />
         </div>
@@ -176,8 +166,8 @@ export default async function MemoryPage({
                           label: d.label,
                           status: d.status,
                           matchConfidence: d.matchConfidence,
-                          objectId: d.object?.id ?? null,
-                          objectName: d.object?.name ?? null,
+                          objectId: d.objectId,
+                          objectName: null,
                         }}
                       />
                     </div>
@@ -194,15 +184,4 @@ export default async function MemoryPage({
       </div>
     </AppShell>
   )
-}
-
-function safeTags(json: string | null): string[] {
-  if (!json) return []
-  try {
-    const arr = JSON.parse(json) as unknown
-    if (Array.isArray(arr) && arr.every((t) => typeof t === 'string')) return arr as string[]
-  } catch {
-    return []
-  }
-  return []
 }

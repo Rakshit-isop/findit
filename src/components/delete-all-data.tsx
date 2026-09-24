@@ -1,9 +1,10 @@
 'use client'
 
-/** Danger zone: permanently delete all memories and things, and erase files. */
+/** Danger zone: permanently delete everything stored on this phone. */
 import { useState } from 'react'
 import { Trash2, Loader2, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { deleteAllLocalData } from '@/lib/local/db'
 
 export function DeleteAllData() {
   const [confirming, setConfirming] = useState(false)
@@ -15,19 +16,15 @@ export function DeleteAllData() {
     setPending(true)
     setError('')
     try {
-      const res = await fetch('/api/privacy/data', { method: 'DELETE' })
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string }
-        throw new Error(data.error || 'Could not delete your data.')
-      }
+      await deleteAllLocalData()
       try {
         localStorage.removeItem('findit.offline.search')
       } catch {
         // storage unavailable — nothing cached
       }
       window.location.reload()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — your data has not been deleted.')
+    } catch {
+      setError('Could not delete your data on this phone.')
       setPending(false)
     }
   }
@@ -39,7 +36,7 @@ export function DeleteAllData() {
         <h3 className="font-semibold text-red-800 dark:text-red-200">Delete everything</h3>
       </div>
       <p className="mt-2 text-sm text-red-700 dark:text-red-300">
-        Permanently erases your account&apos;s memories, things, and stored photos. This cannot be undone.
+        Permanently erases all memories, things, and stored photos from this phone. This cannot be undone.
       </p>
 
       {!confirming ? (

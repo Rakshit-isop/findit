@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { LastSightingResultShape } from '@/lib/api-types'
+import type { LocalSearchResult } from '@/lib/local/types'
 import { formatLastSeen, locationPhrase, confidenceLabel } from '@/lib/wording'
 import { MapPin, Clock, ShieldAlert } from 'lucide-react'
 import { EvidenceImage } from './evidence-image'
@@ -20,15 +20,13 @@ function parseBox(box: string | null | undefined): { x: number; y: number; width
 }
 
 /**
- * Phase 7 — the "last sighting" result:
- *   BLACK HEADPHONES — Last seen: Today, 6:42 PM — Likely location: Bedroom
- *   desk — Confidence: High — photo with the object highlighted.
+ * The "last sighting" result, rendered from data stored on this device.
  */
-export function LastSightingCard({ result }: { result: LastSightingResultShape }) {
+export function LastSightingCard({ result }: { result: LocalSearchResult }) {
   const last = result.lastSighting
   const confidence = result.confidenceLevel
   const box = parseBox(last?.boundingBoxJson)
-  const imageUrl = last?.thumbnailUrl ?? result.thumbnailUrl
+  const thumbnailMediaId = last?.thumbnailMediaId ?? result.thumbnailMediaId
 
   return (
     <Link
@@ -36,11 +34,7 @@ export function LastSightingCard({ result }: { result: LastSightingResultShape }
       className="group block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
     >
       <div className="relative aspect-[7/5] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-        {imageUrl ? (
-          <EvidenceImage src={imageUrl} box={box} />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-gray-400">No photo yet</div>
-        )}
+        <EvidenceImage mediaId={thumbnailMediaId} box={box} />
         <span
           className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur ${
             confidence === 'high'

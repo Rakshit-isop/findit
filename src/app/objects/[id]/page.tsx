@@ -1,38 +1,41 @@
+'use client'
+
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { prisma } from '@/lib/prisma'
-import { requireUser } from '@/lib/security'
-import { objectHistory } from '@/lib/search'
+import { useParams } from 'next/navigation'
 import { AppShell } from '@/components/app-shell'
 import { ObjectActions } from '@/components/object-actions'
 import { EvidenceImage } from '@/components/evidence-image'
 import { formatLastSeen, timelineEntry } from '@/lib/wording'
+import { useGetObject, useObjectHistory } from '@/components/local-hooks'
 import { ArrowLeft, CheckCircle2, AlertCircle, Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 
-export const dynamic = 'force-dynamic'
+function parseBox(box: string | null | undefined): { x: number; y: number; width: number; height: number } | null {
+  if (!box) return null
+  try {
+    const b = JSON.parse(box) as { x?: number; y?: number; width?: number; height?: number }
+    if ([b.x, b.y, b.width, b.height].every((v) => typeof v === 'number' && v >= 0 && v <= 1)) {
+      return { x: b.x!, y: b.y!, width: b.width!, height: b.height! }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
 
-export default async function ObjectPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const user = await requireUser()
+export default function ObjectPage() {
+  const params = useParams<{ id: string }>()
+  const id = params?.id
+  const object = useGetObject(id)
+  const history = useObjectHistory(id)
 
-  const object = await prisma.object.findFirst({
-    where: { id, userId: user.id },
-    select: {
-      id: true,
-      name: true,
-      category: true,
-      color: true,
-      brand: true,
-      model: true,
-      confirmed: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  })
-  if (!object) notFound()
-
-  const history = await objectHistory(prisma, user.id, object.id)
+  if (!object) {
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-3xl py-16 text-center text-gray-500">This thing isn&apos;t on this phone.</div>
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell>
@@ -95,11 +98,7 @@ export default async function ObjectPage({ params }: { params: Promise<{ id: str
                     className="flex items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-blue-400 hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
                   >
                     <div className="h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
-                      {h.thumbnailUrl ? (
-                        <EvidenceImage src={h.thumbnailUrl} box={parseBox(h.boundingBoxJson)} />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-gray-400">No photo</div>
-                      )}
+                      <EvidenceImage mediaId={h.thumbnailMediaId} box={parseBox(h.boundingBoxJson)} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">{timelineEntry(h.capturedAt, h.placeName)}</p>
@@ -116,17 +115,4 @@ export default async function ObjectPage({ params }: { params: Promise<{ id: str
       </div>
     </AppShell>
   )
-}
-
-function parseBox(box: string | null | undefined): { x: number; y: number; width: number; height: number } | null {
-  if (!box) return null
-  try {
-    const b = JSON.parse(box) as { x?: number; y?: number; width?: number; height?: number }
-    if ([b.x, b.y, b.width, b.height].every((v) => typeof v === 'number' && v >= 0 && v <= 1)) {
-      return { x: b.x!, y: b.y!, width: b.width!, height: b.height! }
-    }
-  } catch {
-    return null
-  }
-  return null
 }

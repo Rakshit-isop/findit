@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Pencil, Trash2, Loader2, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { renameObject, deleteObjectLocal } from '@/lib/local/engine'
 
 export function ObjectActions({ objectId, name }: { objectId: string; name: string }) {
   const router = useRouter()
@@ -22,16 +23,10 @@ export function ObjectActions({ objectId, name }: { objectId: string; name: stri
     setPending(true)
     setError('')
     try {
-      const res = await fetch(`/api/objects/${objectId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: value.trim() }),
-      })
-      if (!res.ok) throw new Error('Could not rename it.')
+      await renameObject(objectId, value.trim())
       setNaming(false)
-      router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — try again.')
+      setError(err instanceof Error ? err.message : 'Could not rename it.')
     } finally {
       setPending(false)
     }
@@ -42,12 +37,10 @@ export function ObjectActions({ objectId, name }: { objectId: string; name: stri
     setPending(true)
     setError('')
     try {
-      const res = await fetch(`/api/objects/${objectId}`, { method: 'DELETE' })
-      if (!res.ok) throw new Error('Could not delete it.')
+      await deleteObjectLocal(objectId)
       router.push('/objects')
-      router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — try again.')
+      setError(err instanceof Error ? err.message : 'Could not delete it.')
       setPending(false)
     }
   }
