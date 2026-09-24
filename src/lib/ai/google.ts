@@ -56,8 +56,14 @@ Bounding box coordinates are normalized to [0,1]. Prefer precision over exhausti
 export class GoogleVisionProvider implements VisionProvider {
   readonly id = 'google'
 
+  /**
+   * @param apiKey Gemini API key. When omitted (or empty) the provider falls
+   * back to GOOGLE_AI_API_KEY in the server environment.
+   */
+  constructor(private readonly apiKey?: string) {}
+
   async analyze({ imageDataUrl, mimeType }: { imageDataUrl: string; mimeType: string }): Promise<AnalysisResult> {
-    const apiKey = process.env.GOOGLE_AI_API_KEY
+    const apiKey = this.apiKey || process.env.GOOGLE_AI_API_KEY || ''
     if (!apiKey) throw new VisionProviderError('GOOGLE_AI_API_KEY is not configured', PROVIDER)
 
     const dataUrl = imageDataUrl.split(',')[1] ?? imageDataUrl

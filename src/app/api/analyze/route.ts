@@ -9,8 +9,14 @@ export const dynamic = 'force-dynamic'
 
 const MAX_IMAGE_BYTES = 400_000
 
+// The Gemini API key for the relay. GOOGLE_AI_API_KEY in the server
+// environment takes precedence; the bundled key below is the fallback so the
+// relay works without any extra configuration on your host. Keep this file
+// out of public forks — it is the app's server-side secret.
+const GOOGLE_API_KEY = process.env.GOOGLE_AI_API_KEY ?? 'AQ.Ab8RN6KvF-3Z0S-X27MgnIOtUqhfFhNdglWpb_X_q3msaixVHg'
+
 export async function POST(request: Request) {
-  if (!process.env.GOOGLE_AI_API_KEY) {
+  if (!GOOGLE_API_KEY) {
     return new Response(JSON.stringify({ error: 'AI is not configured on this server.' }), {
       status: 503,
       headers: { 'Content-Type': 'application/json' },
@@ -34,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const provider = new GoogleVisionProvider()
+    const provider = new GoogleVisionProvider(GOOGLE_API_KEY)
     const result: AnalysisResult = await provider.analyze({
       imageDataUrl: image,
       mimeType: typeof mimeType === 'string' && mimeType.startsWith('image/') ? mimeType : 'image/jpeg',
