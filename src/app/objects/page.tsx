@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/security'
+
+export const dynamic = 'force-dynamic'
 import Image from 'next/image'
 import { AppShell } from '@/components/app-shell'
 import { ObjectCreate } from '@/components/object-create'

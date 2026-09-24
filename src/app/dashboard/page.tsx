@@ -8,6 +8,8 @@ import { formatRelative } from '@/lib/wording'
 import { mediaUrl } from '@/lib/media-url'
 import { Camera, Package, Plus } from 'lucide-react'
 
+export const dynamic = 'force-dynamic'
+
 export default async function DashboardPage() {
   const { id: userId, name: ownerName } = await getOwner()
   const firstName = ownerName.split(' ')[0]

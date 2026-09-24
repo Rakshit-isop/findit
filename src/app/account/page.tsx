@@ -7,6 +7,8 @@ import { DeleteAllData } from '@/components/delete-all-data'
 import { Download, User } from 'lucide-react'
 import Link from 'next/link'
 
+export const dynamic = 'force-dynamic'
+
 export default async function AccountPage() {
   const user = await requireUser()
   const settings = await ensureSettings(prisma, user.id)

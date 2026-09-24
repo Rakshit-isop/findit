@@ -10,6 +10,8 @@ import { formatLastSeen, locationPhrase } from '@/lib/wording'
 import { ArrowLeft, MapPin, Calendar, Sparkles, CheckCircle2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 
+export const dynamic = 'force-dynamic'
+
 export default async function MemoryPage({
   params,
   searchParams,

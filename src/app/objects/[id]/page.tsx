@@ -10,6 +10,8 @@ import { formatLastSeen, timelineEntry } from '@/lib/wording'
 import { ArrowLeft, CheckCircle2, AlertCircle, Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 
+export const dynamic = 'force-dynamic'
+
 export default async function ObjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await requireUser()
