@@ -127,9 +127,9 @@ export function useLocalCounts(): { media: number; objects: number } {
   return counts
 }
 
-/** Object URL for a stored blob (photos/video frames on the device). */
+/** Object URL for a stored blob (photos/video frames on the device). Blobs are
+ * immutable once written, so the URL is created once per (mediaId, kind). */
 export function useBlobUrl(mediaId: string | undefined, kind: 'thumb' | 'original' = 'thumb'): string | null {
-  const version = useDbVersion()
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     if (!mediaId) return
@@ -144,6 +144,6 @@ export function useBlobUrl(mediaId: string | undefined, kind: 'thumb' | 'origina
       alive = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [version, mediaId, kind])
+  }, [mediaId, kind])
   return url
 }

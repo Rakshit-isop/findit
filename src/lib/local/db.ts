@@ -221,8 +221,9 @@ export async function getSettings(): Promise<LocalSettings> {
   return stored ? { ...DEFAULT_SETTINGS, ...stored.values } : DEFAULT_SETTINGS
 }
 
-export function saveSettings(patch: Partial<LocalSettings>): Promise<void> {
-  return putRecord('settings', { id: 'local', values: patch })
+export async function saveSettings(patch: Partial<LocalSettings>): Promise<void> {
+  const current = await getRecord<{ id: string; values: LocalSettings }>('settings', 'local')
+  await putRecord('settings', { id: 'local', values: { ...current?.values, ...patch } })
 }
 
 // ---- notifications ----

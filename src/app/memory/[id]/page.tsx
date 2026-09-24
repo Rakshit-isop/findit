@@ -1,16 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { AppShell } from '@/components/app-shell'
 import { EvidenceViewer } from '@/components/evidence-viewer'
 import { DetectionFeedback } from '@/components/detection-feedback'
 import type { DetectionSummary } from '@/lib/api-types'
 import { formatLastSeen, locationPhrase } from '@/lib/wording'
-import { useMemoryWithDetections } from '@/components/local-hooks'
-import { ArrowLeft, MapPin, Calendar, Sparkles, CheckCircle2 } from 'lucide-react'
+import { useMemoryWithDetections, useObjects } from '@/components/local-hooks'
+import { analyzeMedia } from '@/lib/local/engine'
+import { ArrowLeft, MapPin, Calendar, Sparkles, CheckCircle2, RefreshCcw } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 
 export default function MemoryPage() {
   return (
@@ -33,6 +35,9 @@ function MemoryView() {
   const id = params?.id
 
   const { media, detections } = useMemoryWithDetections(id)
+  const objects = useObjects()
+  const objectNames = new Map(objects.map((o) => [o.id, o.name]))
+  const [retrying, setRetrying] = useState(false)
 
   if (!media) {
     return (
@@ -117,7 +122,24 @@ function MemoryView() {
         )}
         {failed && (
           <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-            Analysis failed for this capture. You can still see it here; it won&apos;t be searchable until it&apos;s retried.
+            <p>Analysis failed for this capture. It won&apos;t be searchable until it&apos;s retried.</p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              disabled={retrying}
+              onClick={async () => {
+                setRetrying(true)
+                try {
+                  await analyzeMedia(media.id)
+                } finally {
+                  setRetrying(false)
+                }
+              }}
+            >
+              <RefreshCcw className={`mr-1.5 h-3.5 w-3.5 ${retrying ? 'animate-spin' : ''}`} />
+              {retrying ? 'Retrying…' : 'Retry analysis'}
+            </Button>
           </div>
         )}
 
@@ -167,7 +189,7 @@ function MemoryView() {
                           status: d.status,
                           matchConfidence: d.matchConfidence,
                           objectId: d.objectId,
-                          objectName: null,
+                          objectName: d.objectId ? (objectNames.get(d.objectId) ?? null) : null,
                         }}
                       />
                     </div>
